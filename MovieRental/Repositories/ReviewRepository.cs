@@ -4,13 +4,6 @@ using MovieRental.Models;
 
 namespace MovieRental.Repositories;
 
-public interface IReviewRepository
-{
-    Task<List<MovieReview>> GetByMovieAsync(int movieId);
-    Task InsertAsync(MovieReview review);
-    Task<double> GetAverageRatingAsync(int movieId);
-}
-
 public class ReviewRepository : IReviewRepository
 {
     private readonly IMongoCollection<MovieReview> _reviews;

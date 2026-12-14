@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
+using MovieRental.Models;
 using MovieRental.Repositories;
 using MovieRental.Services;
 
@@ -11,8 +12,22 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection2")));
-builder.Services.AddScoped<RentalService>();
+
+// Repositories : chaque entité est associée au contexte qui la possède. L'enregistrement ouvert
+// AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>)) échoue avec deux DbContext.
+builder.Services.AddScoped<IGenericRepository<Genre>, CatalogRepository<Genre>>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IGenericRepository<Customer>, RentalRepository<Customer>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, RentalRepository<MembershipType>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, RentalRepository<Rental>>();
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
+
+// Services
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 var app = builder.Build();
 

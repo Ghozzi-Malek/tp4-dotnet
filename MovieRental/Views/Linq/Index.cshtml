@@ -1,0 +1,45 @@
+@model LinqViewModel
+
+@{
+    ViewData["Title"] = "Requêtes LINQ";
+}
+
+<h2>Requêtes LINQ</h2>
+
+<h4 class="mt-4">2. Films par nom, puis par genre</h4>
+<ul>
+    @foreach (var movie in Model.SortedMovies)
+    {
+        <li>@movie.Name (@movie.Genre?.Name)</li>
+    }
+</ul>
+
+<h4 class="mt-4">5. Liste projetée (MovieListItemVm)</h4>
+<table class="table table-striped">
+    <thead><tr><th>Film</th><th>Genre</th><th>Disponible</th></tr></thead>
+    <tbody>
+        @foreach (var item in Model.MovieList)
+        {
+            <tr><td>@item.Name</td><td>@item.GenreName</td><td>@(item.IsAvailable ? "Oui" : "Non")</td></tr>
+        }
+    </tbody>
+</table>
+
+<h4 class="mt-4">10. Films les plus loués</h4>
+<ul>
+    @foreach (var item in Model.MostRentedMovies)
+    {
+        <li>@item.MovieName : @item.RentalCount</li>
+    }
+</ul>
+
+<h4 class="mt-4">11. Films jamais loués</h4>
+<ul>
+    @foreach (var movie in Model.NeverRentedMovies)
+    {
+        <li>@movie.Name</li>
+    }
+</ul>
+
+<h4 class="mt-4">12. Moyenne de locations par client</h4>
+<p>@Model.AverageRentalsPerCustomer.ToString("0.00")</p>

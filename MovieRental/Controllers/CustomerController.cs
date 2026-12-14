@@ -1,54 +1,23 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
-using MovieRental.ViewModels;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
 public class CustomerController : Controller
 {
-    private readonly RentalDbContext _db;
-    private readonly ILogger<CustomerController> _logger;
+    private readonly ICustomerService _customers;
 
-    public CustomerController(RentalDbContext db, ILogger<CustomerController> logger)
-    {
-        _db = db;
-        _logger = logger;
-    }
+    public CustomerController(ICustomerService customers) => _customers = customers;
 
-    // Méthode 1 : Include charge les entités complètes (toutes les colonnes des deux tables).
-    public async Task<IActionResult> Index()
-    {
-        var query = _db.Customers
-            .AsNoTracking()
-            .Include(customer => customer.MembershipType)
-            .OrderBy(customer => customer.Name);
-        _logger.LogInformation("SQL avec Include :\n{Sql}", query.ToQueryString());
-        return View(await query.ToListAsync());
-    }
+    public async Task<IActionResult> Index() => View(await _customers.GetAllWithMembershipAsync());
 
-    // Méthode 2 : Select ne charge que les colonnes affichées. Aucune entité n'est matérialisée,
-    // donc rien n'est suivi par le contexte et AsNoTracking() est inutile ici.
-    public async Task<IActionResult> IndexSelect()
-    {
-        var query = _db.Customers
-            .OrderBy(customer => customer.Name)
-            .Select(customer => new CustomerListItemViewModel
-            {
-                Name = customer.Name,
-                Email = customer.Email,
-                MembershipName = customer.MembershipType!.Name,
-                DiscountPercent = customer.MembershipType.DiscountPercent
-            });
-        _logger.LogInformation("SQL avec Select :\n{Sql}", query.ToQueryString());
-        return View(await query.ToListAsync());
-    }
+    public async Task<IActionResult> IndexSelect() => View(await _customers.GetListAsync());
 
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        LoadMemberships();
+        await LoadMembershipsAsync();
         return View();
     }
 
@@ -58,7 +27,7 @@ public class CustomerController : Controller
     {
         // [Required] est sans effet sur un int non nullable : un abonnement vide, absent ou inconnu
         // est détecté ici, avant que la clé étrangère ne provoque une erreur 500.
-        if (!await _db.MembershipTypes.AnyAsync(membership => membership.Id == customer.MembershipTypeId))
+        if (!await _customers.MembershipExistsAsync(customer.MembershipTypeId))
         {
             ModelState.Remove(nameof(Customer.MembershipTypeId));
             ModelState.AddModelError(nameof(Customer.MembershipTypeId), "Veuillez sélectionner un type d'abonnement valide.");
@@ -66,7 +35,7 @@ public class CustomerController : Controller
 
         if (!ModelState.IsValid)
         {
-            LoadMemberships();
+            await LoadMembershipsAsync();
             ViewBag.Errors = ModelState.Values
                 .SelectMany(value => value.Errors)
                 .Select(error => error.ErrorMessage)
@@ -74,20 +43,12 @@ public class CustomerController : Controller
             return View(customer);
         }
 
-        _db.Customers.Add(customer);
-        await _db.SaveChangesAsync();
+        await _customers.CreateAsync(customer);
         return RedirectToAction(nameof(Index));
     }
 
-    private void LoadMemberships()
+    private async Task LoadMembershipsAsync()
     {
-        ViewBag.Memberships = _db.MembershipTypes
-            .AsNoTracking()
-            .Select(membership => new SelectListItem
-            {
-                Text = membership.Name,
-                Value = membership.Id.ToString()
-            })
-            .ToList();
+        ViewBag.Memberships = new SelectList(await _customers.GetMembershipsAsync(), "Id", "Name");
     }
 }

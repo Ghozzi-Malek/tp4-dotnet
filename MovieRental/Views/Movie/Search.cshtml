@@ -1,0 +1,27 @@
+@model IEnumerable<MovieRental.Models.Movie>
+
+@{
+    ViewData["Title"] = "Search";
+}
+
+<h2>Search</h2>
+
+<form asp-action="Search" method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input name="keyword" value="@ViewData["Keyword"]" placeholder="Nom du film" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <select name="genreId" asp-items="ViewBag.Genres" class="form-select">
+            <option value="">Tous les genres</option>
+        </select>
+    </div>
+    <div class="col-auto form-check mt-3">
+        <input id="onlyAvailable" name="onlyAvailable" type="checkbox" value="true" class="form-check-input" checked="@(ViewData["OnlyAvailable"] is true)" />
+        <label for="onlyAvailable" class="form-check-label">Disponibles uniquement</label>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+    </div>
+</form>
+
+<partial name="_MovieTable" model="Model" />
