@@ -5,7 +5,10 @@
 }
 
 <h2>Genres</h2>
-<p><a asp-action="Create" class="btn btn-primary">Create</a></p>
+@if (User.IsInRole(Roles.Admin))
+{
+    <p><a asp-action="Create" class="btn btn-primary">Create</a></p>
+}
 
 <table class="table table-striped">
     <thead><tr><th>Name</th><th>Movies</th><th></th></tr></thead>
@@ -16,8 +19,11 @@
                 <td>@genre.GenreName</td>
                 <td><a asp-controller="Movie" asp-action="ByGenre" asp-route-genreId="@genre.GenreId">@genre.MovieCount</a></td>
                 <td>
-                    <a asp-action="Edit" asp-route-id="@genre.GenreId">Edit</a> |
-                    <a asp-action="Delete" asp-route-id="@genre.GenreId">Delete</a>
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <a asp-action="Edit" asp-route-id="@genre.GenreId">Edit</a> <text>|</text>
+                        <a asp-action="Delete" asp-route-id="@genre.GenreId">Delete</a>
+                    }
                 </td>
             </tr>
         }

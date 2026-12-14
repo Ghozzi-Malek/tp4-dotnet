@@ -1,15 +1,18 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
+[Authorize(Roles = Roles.Admin)]
 public class GenreController : Controller
 {
     private readonly IGenreService _genres;
 
     public GenreController(IGenreService genres) => _genres = genres;
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index() => View(await _genres.GetMovieCountByGenreAsync());
 
     public IActionResult Create() => View();

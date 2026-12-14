@@ -7,7 +7,10 @@
 <h2>Movies</h2>
 
 <p>
-    <a asp-action="Create" class="btn btn-primary">Create New</a>
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <a asp-action="Create" class="btn btn-primary">Create New</a>
+    }
     <a asp-action="Search" class="btn btn-outline-secondary">Search</a>
     <a asp-action="ByGenre" class="btn btn-outline-secondary">By genre</a>
 </p>
@@ -31,9 +34,12 @@
                 <td>@movie.Genre?.Name</td>
                 <td>@(movie.IsAvailable ? "Yes" : "No")</td>
                 <td>
-                    <a asp-action="Details" asp-route-id="@movie.Id">Details</a> |
-                    <a asp-action="Edit" asp-route-id="@movie.Id">Edit</a> |
-                    <a asp-action="Delete" asp-route-id="@movie.Id">Delete</a>
+                    <a asp-action="Details" asp-route-id="@movie.Id">Details</a>
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <text>|</text> <a asp-action="Edit" asp-route-id="@movie.Id">Edit</a>
+                        <text>|</text> <a asp-action="Delete" asp-route-id="@movie.Id">Delete</a>
+                    }
                 </td>
             </tr>
         }

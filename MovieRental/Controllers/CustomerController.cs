@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Models;
@@ -5,6 +6,8 @@ using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
+// Cette liste contient les noms et e-mails des clients : elle est réservée à l'administrateur.
+[Authorize(Roles = Roles.Admin)]
 public class CustomerController : Controller
 {
     private readonly ICustomerService _customers;

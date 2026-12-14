@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Models;
@@ -6,7 +7,10 @@ using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers;
 
+// Réservé à l'administrateur par défaut : seules les actions [AllowAnonymous] sont publiques,
+// une nouvelle action est donc protégée même si on oublie de le préciser.
 [Route("Movie")]
+[Authorize(Roles = Roles.Admin)]
 public class MovieController : Controller
 {
     private readonly IMovieService _movies;
@@ -22,6 +26,7 @@ public class MovieController : Controller
         _reviews = reviews;
     }
 
+    [AllowAnonymous]
     [HttpGet("")]
     [HttpGet("Index")]
     public async Task<IActionResult> Index(string sortOrder = "name_asc", int page = 1, int pageSize = 5)
@@ -40,6 +45,7 @@ public class MovieController : Controller
 
     // Sans genre : tous les films disponibles. Avec un genre : tous ses films,
     // ou seulement les disponibles, triés et paginés par la base (requête 4).
+    [AllowAnonymous]
     [HttpGet("ByGenre")]
     public async Task<IActionResult> ByGenre(Guid? genreId, bool onlyAvailable = false, string sortOrder = "name_asc", int page = 1)
     {
@@ -64,6 +70,7 @@ public class MovieController : Controller
         return View(model);
     }
 
+    [AllowAnonymous]
     [HttpGet("Search")]
     public async Task<IActionResult> Search(string? keyword, Guid? genreId, bool onlyAvailable = false)
     {
@@ -73,6 +80,7 @@ public class MovieController : Controller
         return View(await _movies.SearchAsync(keyword, genreId, onlyAvailable));
     }
 
+    [AllowAnonymous]
     [HttpGet("Details/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
@@ -148,6 +156,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [AllowAnonymous]
     [HttpGet("released/{year:int:length(4)}/{month:int:range(1,12)}")]
     [HttpGet("released/{year:int:length(4)}")]
     public IActionResult ByRelease(int year, int? month)
@@ -155,6 +164,7 @@ public class MovieController : Controller
             ? $"Movies released in {month:D2}/{year}"
             : $"Movies released in {year}");
 
+    [AllowAnonymous]
     [HttpGet("CustomerDetails/{id:int}")]
     public IActionResult CustomerDetails(int id)
     {
@@ -162,6 +172,7 @@ public class MovieController : Controller
         return Content(customer?.Name ?? "Client introuvable");
     }
 
+    [AllowAnonymous]
     [HttpGet("ViewModel")]
     public async Task<IActionResult> ViewModelExample()
     {
@@ -192,6 +203,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [AllowAnonymous]
     [HttpPost("Review/{id:int}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(int id, int rating, string? comment, string? language, string? tags, bool spoiler)
