@@ -136,7 +136,7 @@ WHERE "Id" = @p2 <mark>AND "RowVersion" IS NULL</mark>      -- version lue ; nul
 <li><b>Client choisi dans le formulaire.</b> L'action <code>Rent</code> du TP3 recevait <code>customerId</code> du navigateur : on pouvait louer au nom d'un autre. Elle est remplacée par <code>Rental/Louer</code>, qui utilise l'utilisateur connecté.</li>
 <li><b>Erreur 500 après connexion</b> avec un <code>returnUrl</code> vers un autre site. <code>LocalRedirect</code> bloquait bien la redirection, mais par une exception ; l'adresse est maintenant vérifiée avec <code>Url.IsLocalUrl</code>.</li>
 <li><b>Paquet vulnérable.</b> NuGet signalait une faille dans Identity 10.0.13 ; Identity et EF Core sont passés en 10.0.16.</li>
-<li><b>Pages Identity sans l'outil de scaffolding.</b> Faute d'espace disque pour l'installer, les pages Register, Login et Logout ont été écrites à la main, aux emplacements que l'outil utilise.</li>
+<li><b>Scaffolding des pages Identity.</b> Le disque était plein, j'ai d'abord écrit Register, Login et Logout à la main, aux emplacements que l'outil utilise. J'ai ensuite lancé le scaffolder sur une copie pour comparer : la structure est la même, mais ma page Login ne gérait pas un compte avec double authentification. J'ai ajouté ce cas et gardé ma version, plus courte.</li>
 <li><b>Non résolu : casse des lettres accentuées.</b> La fonction <code>lower()</code> de SQLite ne traite que l'ASCII : chercher « é » ne trouve pas « É ».</li>
 </ul>
 </body></html>

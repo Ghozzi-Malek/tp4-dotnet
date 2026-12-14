@@ -50,6 +50,12 @@ public class LoginModel : PageModel
             return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "~/");
         }
 
+        if (result.RequiresTwoFactor)
+        {
+            // Page fournie par Identity, pour un compte qui a activé la double authentification.
+            return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, Input.RememberMe });
+        }
+
         ModelState.AddModelError("", result.IsLockedOut
             ? "Compte bloqué après plusieurs échecs. Réessayez dans quelques minutes."
             : "E-mail ou mot de passe incorrect.");
