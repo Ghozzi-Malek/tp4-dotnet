@@ -46,8 +46,8 @@ public class LoginModel : PageModel
             lockoutOnFailure: true);
         if (result.Succeeded)
         {
-            // LocalRedirect refuse une adresse externe glissée dans returnUrl.
-            return LocalRedirect(returnUrl ?? Url.Content("~/"));
+            // Une adresse externe glissée dans returnUrl (redirection ouverte) est ignorée.
+            return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "~/");
         }
 
         ModelState.AddModelError("", result.IsLockedOut

@@ -15,14 +15,12 @@ public class MovieController : Controller
 {
     private readonly IMovieService _movies;
     private readonly IGenreService _genres;
-    private readonly IRentalService _rentals;
     private readonly IReviewService _reviews;
 
-    public MovieController(IMovieService movies, IGenreService genres, IRentalService rentals, IReviewService reviews)
+    public MovieController(IMovieService movies, IGenreService genres, IReviewService reviews)
     {
         _movies = movies;
         _genres = genres;
-        _rentals = rentals;
         _reviews = reviews;
     }
 
@@ -189,18 +187,6 @@ public class MovieController : Controller
             Customers = GetCustomers()
         };
         return View(model);
-    }
-
-    [HttpPost("Rent/{id:int}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int id, int customerId)
-    {
-        var result = await _rentals.RentAsync(id, customerId);
-        if (!result.Success)
-        {
-            TempData["RentalError"] = result.Error;
-        }
-        return RedirectToAction(nameof(Details), new { id });
     }
 
     [AllowAnonymous]

@@ -25,6 +25,18 @@
     </tbody>
 </table>
 
+<h4 class="mt-4">9. Mes 3 dernières locations</h4>
+@if (Model.LastRentals.Count == 0)
+{
+    <p>Aucune location (ou visiteur non connecté).</p>
+}
+<ul>
+    @foreach (var item in Model.LastRentals)
+    {
+        <li>@item.MovieName, le @item.RentedAt.ToString("dd/MM/yyyy")</li>
+    }
+</ul>
+
 <h4 class="mt-4">10. Films les plus loués</h4>
 <ul>
     @foreach (var item in Model.MostRentedMovies)

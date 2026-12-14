@@ -90,6 +90,6 @@ public class RegisterModel : PageModel
         }
 
         await _signInManager.SignInAsync(user, isPersistent: false);
-        return LocalRedirect(returnUrl ?? Url.Content("~/"));
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "~/");
     }
 }

@@ -10,22 +10,37 @@ public class RentalService : IRentalService
     private readonly IMovieRepository _movies;
     private readonly IGenericRepository<Rental> _rentals;
     private readonly IGenericRepository<Customer> _customers;
+    private readonly IUserService _users;
+    private readonly ILogger<RentalService> _logger;
 
-    public RentalService(IMovieRepository movies, IGenericRepository<Rental> rentals, IGenericRepository<Customer> customers)
+    public RentalService(IMovieRepository movies, IGenericRepository<Rental> rentals,
+        IGenericRepository<Customer> customers, IUserService users, ILogger<RentalService> logger)
     {
         _movies = movies;
         _rentals = rentals;
         _customers = customers;
+        _users = users;
+        _logger = logger;
     }
 
-    public async Task<(bool Success, string? Error)> RentAsync(int movieId, int customerId)
+    public async Task<(bool Success, string? Error)> RentAsync(int movieId, string userId)
     {
-        if (!await _customers.Query().AnyAsync(customer => customer.Id == customerId))
-            return (false, "Client introuvable.");
-
         var movie = await _movies.GetByIdAsync(movieId);
         if (movie is null) return (false, "Film introuvable.");
-        if (!movie.IsAvailable) return (false, "Ce film n'est plus disponible.");
+        if (!movie.IsAvailable) return (false, "Ce film est déjà loué : il n'est plus disponible.");
+
+        // Le client est créé ici s'il n'a pas pu l'être à l'inscription.
+        int? customerId;
+        try
+        {
+            customerId = await _users.EnsureCustomerAsync(userId);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Client introuvable ou non créé pour l'utilisateur {UserId}.", userId);
+            return (false, "Votre fiche client n'a pas pu être créée. Réessayez dans quelques instants.");
+        }
+        if (customerId is null) return (false, "Compte utilisateur introuvable.");
 
         // 1re base : le film est réservé d'abord, car c'est RowVersion qui départage deux clients simultanés.
         movie.IsAvailable = false;
@@ -35,7 +50,7 @@ public class RentalService : IRentalService
         }
         catch (DbUpdateConcurrencyException)
         {
-            return (false, "Ce film vient d'être loué ou modifié par quelqu'un d'autre. Rechargez la page.");
+            return (false, "Ce film vient d'être loué ou modifié par quelqu'un d'autre.");
         }
 
         // 2e base : en cas d'échec, la réservation est annulée (compensation).
@@ -44,18 +59,36 @@ public class RentalService : IRentalService
             await _rentals.AddAsync(new Rental
             {
                 MovieId = movieId,
-                CustomerId = customerId,
+                CustomerId = customerId.Value,
                 RentedAt = DateTime.UtcNow
             });
             await _rentals.SaveChangesAsync();
             return (true, null);
         }
-        catch (DbUpdateException)
+        catch (Exception exception)
         {
+            _logger.LogError(exception, "Location du film {MovieId} non enregistrée, réservation annulée.", movieId);
             movie.IsAvailable = true;
             await _movies.SaveChangesAsync();
             return (false, "La location n'a pas pu être enregistrée.");
         }
+    }
+
+    public async Task<RentalDetailsVm?> GetRentalAsync(int id)
+    {
+        var rental = await _rentals.Query().AsNoTracking()
+            .Include(rental => rental.Customer)
+            .FirstOrDefaultAsync(rental => rental.Id == id);
+        if (rental is null) return null;
+
+        var names = await GetMovieNamesAsync([rental.MovieId]);
+        return new RentalDetailsVm
+        {
+            RentalId = rental.Id,
+            MovieName = NameOf(names, rental.MovieId),
+            CustomerName = rental.Customer!.Name,
+            RentedAt = rental.RentedAt
+        };
     }
 
     public Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId)

@@ -24,11 +24,20 @@
 
 @if (Model.Movie.IsAvailable)
 {
-    <form asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" class="mb-3">
-        <label for="customerId">Client</label>
-        <input id="customerId" name="customerId" type="number" min="1" required />
-        <button type="submit" class="btn btn-success">Louer</button>
-    </form>
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" class="mb-3">
+            <button type="submit" class="btn btn-success">Louer</button>
+        </form>
+    }
+    else
+    {
+        <p>
+            <a asp-area="Identity" asp-page="/Account/Login"
+               asp-route-returnUrl="@Url.Action("Details", "Movie", new { id = Model.Movie.Id })">Connectez-vous</a>
+            pour louer ce film.
+        </p>
+    }
 }
 
 @if (Model.ReviewsAvailable)
