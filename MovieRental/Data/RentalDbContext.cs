@@ -26,6 +26,11 @@ public class RentalDbContext : DbContext
             .HasForeignKey(customer => customer.MembershipTypeId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Un compte ne peut pas avoir deux clients, même si deux requêtes simultanées tentent de le créer.
+        modelBuilder.Entity<Customer>()
+            .HasIndex(customer => customer.UserId)
+            .IsUnique();
+
         modelBuilder.Entity<MembershipType>().HasData(
             new MembershipType { Id = 1, Name = "Standard", DiscountPercent = 0 },
             new MembershipType { Id = 2, Name = "Premium", DiscountPercent = 10 },
