@@ -74,11 +74,13 @@ public class RentalService : IRentalService
         }
     }
 
-    public async Task<RentalDetailsVm?> GetRentalAsync(int id)
+    // Renvoie null si la location n'existe pas ou n'appartient pas à l'utilisateur : le contrôleur répond
+    // 404 dans les deux cas, pour ne pas révéler quels identifiants existent.
+    public async Task<RentalDetailsVm?> GetRentalAsync(int id, string userId)
     {
         var rental = await _rentals.Query().AsNoTracking()
             .Include(rental => rental.Customer)
-            .FirstOrDefaultAsync(rental => rental.Id == id);
+            .FirstOrDefaultAsync(rental => rental.Id == id && rental.Customer!.UserId == userId);
         if (rental is null) return null;
 
         var names = await GetMovieNamesAsync([rental.MovieId]);

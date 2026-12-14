@@ -45,7 +45,7 @@ public class RentalController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var rental = await _rentals.GetRentalAsync(id);
+        var rental = await _rentals.GetRentalAsync(id, CurrentUserId);
         return rental is null ? NotFound() : View(rental);
     }
 }

@@ -6,7 +6,7 @@ namespace MovieRental.Services;
 public interface IRentalService
 {
     Task<(bool Success, string? Error)> RentAsync(int movieId, string userId);
-    Task<RentalDetailsVm?> GetRentalAsync(int id);
+    Task<RentalDetailsVm?> GetRentalAsync(int id, string userId);
 
     // I.6
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);
