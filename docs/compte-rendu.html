@@ -1,35 +1,118 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Compte rendu TP4 – MovieRental</title>
 <style>
-@page{size:A4;margin:17mm 16mm}
-body{font:10.5pt/1.45 "Liberation Sans",Arial,sans-serif;color:#222}
-h1{font-size:20pt;color:#1f3864;margin:0}h2{font-size:14pt;color:#1f3864;border-bottom:1px solid #2e74b5;padding-bottom:2px;margin:20px 0 8px;break-after:avoid}
-h3{font-size:11.5pt;color:#2e74b5;margin:14px 0 4px;break-after:avoid}p{margin:5px 0}ul,ol{margin:5px 0;padding-left:20px}li{margin:2px 0}
-code{font:9pt "Liberation Mono",monospace;background:#f2f2f2;padding:0 2px}pre{font:8pt/1.35 "Liberation Mono",monospace;background:#f2f2f2;padding:7px 9px;white-space:pre-wrap;break-inside:avoid;margin:6px 0}
-table{border-collapse:collapse;width:100%;margin:7px 0;break-inside:avoid;font-size:9.5pt}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#1f3864;color:#fff}
-mark{background:#ffe08a}figure{margin:8px 0 12px;break-inside:avoid}figcaption{font-size:9.5pt;margin-bottom:3px}img{display:block;width:76%;border:1px solid #bbb;margin-bottom:5px}
-</style></head><body>
-<h1>TP4 – Compte rendu</h1>
-<p><b>Malek Ghozzi</b> · Frameworks de développement · Architecture en couches, Repository générique et Identity</p>
-<p>Comme aux TP précédents, les bases relationnelles sont en SQLite. Il y en a trois : <code>Cinema.db</code> (films, genres), <code>Rental.db</code> (clients, locations) et <code>Identity.db</code> (comptes, rôles). Depuis le TP3, <code>Customer</code> appartient au contexte de location : c'est donc là que le client est créé à l'inscription. Les erreurs citées ont été reproduites sur une copie du projet modifiée pour l'occasion.</p>
+@page{size:A4;margin:15mm 17mm 16mm;
+  @bottom-left{content:"Malek Ghozzi · TP4 MovieRental";font:7.5pt "Ubuntu Sans",sans-serif;color:#9a8f84}
+  @bottom-right{content:counter(page) " / " counter(pages);font:7.5pt "Ubuntu Sans",sans-serif;color:#9a8f84}}
+:root{--ink:#262220;--muted:#6e665e;--accent:#b5452c;--soft:#fbeee8;--cream:#f6f1e9;--line:#e6ddd2;--dark:#2a2421}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:10.2pt/1.55 "P052","Noto Serif",serif;color:var(--ink)}
+p{margin:6px 0}
+b{font-weight:700}
 
-<h2>I. Services, repositories et LINQ</h2>
-<h3>Q1. InvalidOperationException à la résolution du repository</h3>
-<pre>Unable to resolve service for type 'Microsoft.EntityFrameworkCore.DbContext' while attempting
+/* En-tête façon pellicule */
+.cover{position:relative;background:var(--dark);color:#efe6da;border-radius:6px;padding:24px 26px 22px;margin-bottom:16px;overflow:hidden}
+.cover::before,.cover::after{content:"";position:absolute;left:12px;right:12px;height:5px;
+  background:linear-gradient(rgba(239,230,218,.8),rgba(239,230,218,.8)) 0 0/9px 5px;background-repeat:space no-repeat}
+.cover::before{top:8px}.cover::after{bottom:8px}
+.kicker{font:600 8pt "Ubuntu Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#eba48d}
+.cover h1{font:700 27pt/1.05 "Ubuntu Sans",sans-serif;margin:7px 0 5px;color:#fff;letter-spacing:-.01em}
+.cover .sub{font:italic 12pt/1.4 "P052",serif;color:#e4d9cc;margin:0 0 14px}
+.cover .meta{display:flex;justify-content:space-between;font:9pt "Ubuntu Sans",sans-serif;color:#d3c7b9;border-top:1px solid rgba(255,255,255,.16);padding-top:9px}
+.cover .meta b{color:#fff;font-weight:600}
+.cover a{color:inherit;text-decoration:none}
+.intro{font-size:10.2pt}
+
+/* Titres */
+h2{font:700 15pt/1.2 "Ubuntu Sans",sans-serif;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);break-after:avoid}
+h2 .n{color:var(--accent);margin-right:8px}
+h3{font:600 11.3pt/1.35 "Ubuntu Sans",sans-serif;margin:20px 0 6px;break-after:avoid}
+h3 .q{display:inline-block;min-width:30px;text-align:center;font:700 8.3pt/1 "Ubuntu Sans",sans-serif;color:#fff;background:var(--accent);border:1.5px solid var(--accent);border-radius:4px;padding:3px 5px;margin-right:9px;vertical-align:2px}
+h3 .q.alt{background:transparent;color:var(--accent)}
+
+/* Réponse courte */
+.short{background:var(--soft);border-left:3px solid var(--accent);border-radius:0 4px 4px 0;padding:6px 11px;margin:6px 0 9px;break-inside:avoid}
+.short .label{font:700 7.8pt "Ubuntu Sans",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-right:6px}
+
+/* Code */
+code{font:8.7pt "Ubuntu Sans Mono","DejaVu Sans Mono",monospace;background:var(--cream);border-radius:3px;padding:0 3px}
+pre{font:7.9pt/1.45 "Ubuntu Sans Mono","DejaVu Sans Mono",monospace;background:var(--cream);border-left:3px solid #d6c4ad;border-radius:0 4px 4px 0;padding:8px 11px;margin:7px 0;white-space:pre-wrap;break-inside:avoid}
+pre.err{background:#fcefeb;border-left-color:var(--accent);color:#7a2816}
+mark{background:#ffdf9e;border-radius:2px;padding:0 1px}
+.caption{font:600 8.3pt "Ubuntu Sans",sans-serif;color:var(--muted);margin:10px 0 -3px}
+.keep{break-inside:avoid}
+
+/* Tableaux */
+table{border-collapse:collapse;width:100%;margin:8px 0 10px;font-size:9.3pt;break-inside:avoid}
+th{font:600 7.8pt "Ubuntu Sans",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;border-bottom:1.5px solid var(--ink);padding:5px 7px}
+td{border-bottom:1px solid var(--line);padding:5px 7px;vertical-align:top}
+tbody tr:nth-child(even) td{background:#fcf9f5}
+td code{font-size:8pt}
+.st{display:inline-block;font:700 7.8pt "Ubuntu Sans Mono",monospace;padding:1px 5px;border-radius:3px;margin-right:3px}
+.s2{background:#e2f0e6;color:#23683f}.s3{background:#fbeed2;color:#7f5307}.s4{background:#f8dfd8;color:#9c3220}.s5{background:#f1d2d2;color:#8a1c1c}
+.time{font:600 8.5pt "Ubuntu Sans Mono",monospace;color:var(--muted);width:34px}
+.note{font-size:9pt;color:var(--muted)}
+
+ul,ol{margin:6px 0;padding-left:20px}
+li{margin:3px 0}
+li::marker{color:var(--accent);font-weight:700}
+
+/* Captures */
+figure{margin:10px 0 15px;break-inside:avoid}
+figcaption{font:9.4pt/1.45 "Ubuntu Sans",sans-serif;margin-bottom:7px}
+figcaption code{font-size:8.2pt}
+.step{display:inline-block;width:19px;height:19px;line-height:19px;text-align:center;border-radius:50%;background:var(--dark);color:#fff;font-weight:700;font-size:8.3pt;margin-right:7px}
+.step.plus{background:var(--accent)}
+.shot{width:72%;border:1px solid #dcd1c4;border-radius:6px;overflow:hidden;box-shadow:0 2px 7px rgba(60,40,20,.12)}
+.shot::before{content:"";display:block;height:14px;border-bottom:1px solid #e3d9cd;background:
+  radial-gradient(circle at 10px 7px,#e3a593 2.8px,transparent 3.3px),
+  radial-gradient(circle at 21px 7px,#e9cd8f 2.8px,transparent 3.3px),
+  radial-gradient(circle at 32px 7px,#a7cdaf 2.8px,transparent 3.3px),#f2ece4}
+.shot img{display:block;width:100%}
+.shot+.shot{margin-top:9px}
+
+/* Difficultés */
+.fails{list-style:none;padding:0}
+.fails li{position:relative;padding:5px 0 5px 22px;border-bottom:1px solid var(--line);margin:0}
+.fails li::before{content:"✓";position:absolute;left:2px;top:5px;font:700 9.5pt "Ubuntu Sans",sans-serif;color:#2f7d4f}
+.fails li.open::before{content:"✗";color:var(--accent)}
+.fails li b{font-family:"Ubuntu Sans",sans-serif;font-size:9.8pt}
+</style></head><body>
+
+<header class="cover">
+  <div class="kicker">Frameworks de développement · TP4</div>
+  <h1>MovieRental</h1>
+  <p class="sub">Architecture en couches, Repository générique et Identity</p>
+  <div class="meta"><span>Compte rendu de <b>Malek Ghozzi</b></span><span>Code : <a href="https://github.com/Ghozzi-Malek/tp4-dotnet"><b>github.com/Ghozzi-Malek/tp4-dotnet</b></a></span></div>
+</header>
+
+<p class="intro">Comme pour les TP précédents, j'utilise SQLite. L'application a trois bases : <code>Cinema.db</code> pour les films et les genres, <code>Rental.db</code> pour les clients et les locations, et <code>Identity.db</code> pour les comptes et les rôles. Depuis le TP3, <code>Customer</code> se trouve dans la base des locations : c'est donc là que je crée le client à l'inscription. Pour provoquer les erreurs demandées dans les questions, j'ai modifié une copie du projet ; le code rendu ne contient pas ces erreurs.</p>
+
+<h2><span class="n">I.</span>Services, repositories et LINQ</h2>
+
+<h3><span class="q">Q1</span>Pourquoi le repository générique ne se résout pas ?</h3>
+<p class="short"><span class="label">En bref</span>Le conteneur ne sait pas quel <code>DbContext</code> donner au repository : seuls <code>CatalogDbContext</code> et <code>RentalDbContext</code> sont enregistrés.</p>
+<pre class="err">Unable to resolve service for type 'Microsoft.EntityFrameworkCore.DbContext' while attempting
 to activate 'MovieRental.Repositories.GenericRepository`1[MovieRental.Models.Genre]'.</pre>
-<p><code>GenericRepository&lt;T&gt;</code> demande un <code>DbContext</code>. Or <code>AddDbContext&lt;CatalogDbContext&gt;()</code> enregistre le type <code>CatalogDbContext</code>, pas sa classe de base : le conteneur ne connaît aucun service <code>DbContext</code>. Enregistrer un alias <code>DbContext → CatalogDbContext</code> ne suffirait pas, car <code>Rental</code> et <code>Customer</code> seraient alors cherchés dans le mauvais contexte. En développement l'application s'arrête au démarrage (validation du conteneur) ; en production elle démarre et répond 500 à la première utilisation.</p>
-<p><b>Solution retenue :</b> une sous-classe par contexte, <code>CatalogRepository&lt;T&gt;</code> et <code>RentalRepository&lt;T&gt;</code>, qui transmet le bon contexte au générique. Chaque entité est associée à son contexte dans <code>Program.cs</code> :</p>
+<p><code>GenericRepository&lt;T&gt;</code> demande un <code>DbContext</code> dans son constructeur. Mais <code>AddDbContext&lt;CatalogDbContext&gt;()</code> enregistre le type <code>CatalogDbContext</code>, pas sa classe mère. Le conteneur ne connaît donc aucun service <code>DbContext</code>. On pourrait déclarer <code>DbContext</code> comme un alias de <code>CatalogDbContext</code>, mais avec deux contextes ça ne marche pas : <code>Rental</code> et <code>Customer</code> seraient alors cherchés dans la base du catalogue.</p>
+<p>En développement, l'application s'arrête dès le démarrage, parce que le conteneur est vérifié à ce moment-là. En production, elle démarre quand même et renvoie une erreur 500 à la première page qui utilise le repository.</p>
+<p><b>Ma solution :</b> une petite classe par contexte, <code>CatalogRepository&lt;T&gt;</code> et <code>RentalRepository&lt;T&gt;</code>. Elles héritent de <code>GenericRepository&lt;T&gt;</code> et lui passent le bon contexte. Dans <code>Program.cs</code>, j'indique pour chaque entité la base où elle se trouve :</p>
 <pre>builder.Services.AddScoped&lt;IGenericRepository&lt;Genre&gt;, CatalogRepository&lt;Genre&gt;&gt;();
 builder.Services.AddScoped&lt;IGenericRepository&lt;Rental&gt;, RentalRepository&lt;Rental&gt;&gt;();</pre>
-<p><b>Alternative :</b> <code>IGenericRepository&lt;T, TContext&gt;</code> permet un seul enregistrement ouvert, mais chaque service devrait écrire <code>IGenericRepository&lt;Rental, RentalDbContext&gt;</code>. La couche Service connaîtrait alors les contextes, ce que l'architecture cherche à éviter. Le prix de ma solution est une ligne d'enregistrement par entité.</p>
+<p><b>Pourquoi pas <code>IGenericRepository&lt;T, TContext&gt;</code> ?</b> Cette version permet un seul enregistrement générique, mais chaque service devrait alors écrire par exemple <code>IGenericRepository&lt;Rental, RentalDbContext&gt;</code>. Les services sauraient dans quelle base sont les données, et c'est justement ce que l'architecture en couches veut éviter. Ma solution demande une ligne par entité dans <code>Program.cs</code>, ce qui me paraît acceptable.</p>
 
-<h3>Q2. Où appeler SaveChangesAsync() ?</h3>
-<p>Dans le <b>service</b>. Le repository expose <code>SaveChangesAsync()</code> mais ne l'appelle jamais de lui-même : seul le service sait quand l'opération métier est complète. Si <code>AddAsync</code> enregistrait aussitôt, deux ajouts liés feraient deux transactions. Une classe Unit of Work serait utile pour coordonner plusieurs repositories du même contexte. Ici elle ajouterait peu : le <code>DbContext</code> joue déjà ce rôle et elle ne rendrait pas atomique une écriture sur deux bases.</p>
+<h3><span class="q">Q2</span>Où appeler SaveChangesAsync() ?</h3>
+<p class="short"><span class="label">En bref</span>Dans le service, parce que c'est lui qui sait quand l'opération métier est terminée.</p>
+<p>Le repository propose <code>SaveChangesAsync()</code>, mais ne l'appelle jamais de lui-même. Si <code>AddAsync</code> enregistrait tout de suite, deux ajouts qui vont ensemble partiraient dans deux transactions séparées, et l'un pourrait réussir sans l'autre.</p>
+<p>Une classe Unit of Work serait utile pour coordonner plusieurs repositories du même contexte. Ici elle apporterait peu : le <code>DbContext</code> joue déjà ce rôle, et elle ne permettrait pas non plus de faire une seule transaction sur deux bases.</p>
 
-<h3>Q3. Pourquoi IReviewRepository n'hérite pas d'IGenericRepository&lt;T&gt; ?</h3>
-<p>Ce contrat est pensé pour EF Core : <code>Update</code> et <code>Remove</code> marquent une entité suivie, puis <code>SaveChangesAsync</code> envoie tout. Le pilote MongoDB n'a ni suivi ni <code>SaveChanges</code> : <code>InsertOneAsync</code> écrit tout de suite. Hériter obligerait à écrire des méthodes vides ou qui lèvent <code>NotSupportedException</code>. L'interface contient donc seulement les trois opérations utiles : lire les avis d'un film, en insérer un, calculer la moyenne.</p>
+<h3><span class="q">Q3</span>Pourquoi IReviewRepository n'hérite pas du repository générique ?</h3>
+<p class="short"><span class="label">En bref</span>Ce contrat est fait pour EF Core, et MongoDB ne fonctionne pas de la même façon.</p>
+<p>Avec EF Core, <code>Update</code> et <code>Remove</code> ne font que marquer une entité suivie par le contexte ; c'est <code>SaveChangesAsync</code> qui envoie ensuite tous les changements. Le pilote MongoDB n'a ni suivi des entités, ni <code>SaveChanges</code> : <code>InsertOneAsync</code> écrit directement dans la base. Si l'interface héritait du générique, je devrais écrire des méthodes vides ou qui lèvent <code>NotSupportedException</code>. J'ai donc gardé seulement ce dont j'ai besoin : lire les avis d'un film, ajouter un avis et calculer la note moyenne.</p>
 
-<h3>Requête n°4 : SQL généré (ToQueryString)</h3>
+<h3><span class="q alt">SQL</span>Requête n°4 : le SQL généré par ToQueryString()</h3>
+<p>La requête 4 liste les films disponibles d'un genre, triés et paginés. Voici le SQL obtenu pour la première page, avec 5 films par page :</p>
 <pre>SELECT "m0"."Id", "m0"."GenreId", "m0"."IsAvailable", "m0"."Name", "m0"."RowVersion", "g"."Id", "g"."Name"
 FROM (
     SELECT "m"."Id", "m"."GenreId", "m"."IsAvailable", "m"."Name", "m"."RowVersion"
@@ -40,30 +123,42 @@ FROM (
 ) AS "m0"
 INNER JOIN "Genres" AS "g" ON "m0"."GenreId" = "g"."Id"
 ORDER BY "m0"."Name", "m0"."Id"</pre>
-<p>La pagination est dans la sous-requête, avant la jointure. SQL Server écrirait <code>OFFSET … ROWS FETCH NEXT … ROWS ONLY</code>.</p>
-<p><b>Version avec ToList() trop tôt</b> (<code>GetAvailableByGenreTooEarlyAsync</code>) :</p>
+<p>La pagination est dans la sous-requête : <code>Take</code> devient <code>LIMIT</code> et <code>Skip</code> devient <code>OFFSET</code>. Elle est donc appliquée avant la jointure avec <code>Genres</code>. Avec SQL Server, on aurait <code>OFFSET … ROWS FETCH NEXT … ROWS ONLY</code>.</p>
+<p><b>Même requête avec <code>ToList()</code> placé trop tôt</b> (<code>GetAvailableByGenreTooEarlyAsync</code>) :</p>
 <pre>SELECT "m"."Id", "m"."GenreId", "m"."IsAvailable", "m"."Name", "m"."RowVersion", "g"."Id", "g"."Name"
 FROM "Movies" AS "m"
 INNER JOIN "Genres" AS "g" ON "m"."GenreId" = "g"."Id"</pre>
-<p>Il n'y a plus ni <code>WHERE</code>, ni <code>ORDER BY</code>, ni <code>LIMIT</code>. Un <code>IQueryable</code> est différé : il décrit la requête, et le SQL ne part qu'à l'énumération. <code>ToList()</code> l'exécute immédiatement ; les opérateurs suivants travaillent en mémoire. Le résultat est identique, mais toute la table est chargée à chaque page.</p>
+<p>Cette fois, il n'y a plus de <code>WHERE</code>, plus d'<code>ORDER BY</code> ni de <code>LIMIT</code>. Un <code>IQueryable</code> est différé : il décrit seulement la requête, et le SQL n'est envoyé qu'au moment où on lit les résultats. <code>ToList()</code> force l'exécution tout de suite, donc le filtre, le tri et la pagination qui suivent se font en mémoire, en C#. La page affichée est la même, mais toute la table des films est chargée à chaque fois.</p>
 
-<h3>Q4. Un service qui traverse deux contextes</h3>
-<p>Une requête LINQ est traduite par un seul <code>DbContext</code> et envoyée sur une seule connexion. Avec un <code>Join</code> entre les deux, EF Core refuse :</p>
-<pre>Cannot use multiple context instances within a single query execution.</pre>
-<p><b>Stratégie :</b> une première requête lit les locations du client, une seconde lit les titres des films concernés (<code>Where(m =&gt; ids.Contains(m.Id))</code>) dans un dictionnaire, puis l'assemblage se fait en mémoire. Il y a toujours <b>deux requêtes</b>, quel que soit le nombre de locations. Le piège serait de chercher chaque titre dans une boucle : 1 + N requêtes, soit 101 pour 100 locations. Voir <code>RentalService.GetRentalHistoryAsync</code>. Un film supprimé du catalogue reste affiché comme « Film supprimé ».</p>
+<h3><span class="q">Q4</span>Comment lire des données qui sont dans deux bases ?</h3>
+<p class="short"><span class="label">En bref</span>Une requête LINQ est traduite par un seul <code>DbContext</code>, donc vers une seule base. Je fais deux requêtes et j'assemble le résultat en mémoire.</p>
+<p><code>Rental</code> est dans <code>RentalDbContext</code> et <code>Movie</code> dans <code>CatalogDbContext</code>. EF Core traduit une requête avec un seul contexte et l'envoie sur une seule connexion. Si j'écris un <code>Join</code> entre les deux, il refuse :</p>
+<pre class="err">Cannot use multiple context instances within a single query execution.</pre>
+<p>Voici ce que fait <code>RentalService.GetRentalHistoryAsync</code> :</p>
+<ol>
+<li>une première requête lit les locations du client dans <code>Rental.db</code> ;</li>
+<li>une deuxième requête récupère d'un coup les titres de ces films dans <code>Cinema.db</code>, avec <code>Where(m =&gt; ids.Contains(m.Id))</code>, et les range dans un dictionnaire ;</li>
+<li>j'associe ensuite chaque location à son titre, en mémoire.</li>
+</ol>
+<p>Il y a donc toujours <b>deux requêtes</b>, que le client ait une location ou cent. Le piège à éviter est le <b>N+1</b> : chercher le titre de chaque film dans une boucle. Avec 100 locations, cela ferait 101 requêtes. Si un film a été supprimé du catalogue entre-temps, la location reste affichée avec « Film supprimé (n° …) ».</p>
 
-<h3>Q5. MovieService en singleton</h3>
-<p>En développement, l'application ne démarre pas :</p>
-<pre>Cannot consume scoped service 'MovieRental.Repositories.IMovieRepository' from singleton 'MovieRental.Services.IMovieService'.</pre>
-<p>En production cette vérification est désactivée et l'application démarre. Une requête isolée fonctionne, mais avec 200 requêtes sur <code>/Movie</code>, 40 à la fois :</p>
-<table><tr><th>Durée de vie</th><th>Réponses 200</th><th>Réponses 500</th></tr><tr><td>Singleton</td><td>71</td><td>129</td></tr><tr><td>Scoped</td><td>200</td><td>0</td></tr></table>
-<pre>A second operation was started on this context instance before a previous operation completed.</pre>
-<p>C'est une <b>captive dependency</b> : le singleton vit aussi longtemps que l'application et retient le repository, donc le <code>DbContext</code>, qui devait disparaître à la fin de la requête. Tous les utilisateurs partagent ce contexte, qui n'est pas prévu pour des accès simultanés et dont les entités suivies vieillissent. Règle : un service ne doit pas vivre plus longtemps que ses dépendances.</p>
+<h3><span class="q">Q5</span>Que se passe-t-il si MovieService est un singleton ?</h3>
+<p class="short"><span class="label">En bref</span>En développement, l'application ne démarre pas. En production, beaucoup de requêtes échouent dès que plusieurs utilisateurs arrivent en même temps.</p>
+<p>En développement, le conteneur vérifie les durées de vie au démarrage et refuse :</p>
+<pre class="err">Cannot consume scoped service 'MovieRental.Repositories.IMovieRepository' from singleton 'MovieRental.Services.IMovieService'.</pre>
+<p>En production, cette vérification n'est pas faite : l'application démarre, et une requête seule fonctionne. J'ai ensuite envoyé 200 requêtes sur <code>/Movie</code>, 40 à la fois :</p>
+<table><thead><tr><th>Durée de vie</th><th>Réponses 200</th><th>Réponses 500</th></tr></thead>
+<tbody><tr><td>Singleton</td><td>71</td><td>129</td></tr><tr><td>Scoped</td><td>200</td><td>0</td></tr></tbody></table>
+<pre class="err">A second operation was started on this context instance before a previous operation completed.</pre>
+<p>C'est une <b>captive dependency</b> : le singleton vit aussi longtemps que l'application et garde avec lui le repository, donc le <code>DbContext</code>, qui aurait dû disparaître à la fin de la requête. Tous les utilisateurs partagent alors le même contexte. Or un <code>DbContext</code> ne supporte pas deux opérations en même temps, et les entités qu'il garde en mémoire deviennent périmées. La règle à retenir : un service ne doit jamais vivre plus longtemps que ses dépendances.</p>
 
-<h2>II. Identity</h2>
-<h3>Q6. Où placer Identity ?</h3>
-<p>Dans un <b>contexte dédié</b>, <code>AppIdentityDbContext</code>. Le catalogue décrit les films, la location décrit les clients et leurs emprunts ; les comptes, mots de passe et rôles sont une troisième responsabilité. Les séparer isole les données sensibles, garde des migrations indépendantes et permettrait de changer de système d'authentification sans toucher au métier. En contrepartie, l'inscription écrit dans deux bases (Q8).</p>
-<p><code>ApplicationUser.CustomerId</code> n'a pas de clé étrangère : une contrainte <code>FOREIGN KEY</code> ne peut viser qu'une table de la même base. C'est une référence logique, dont l'application garantit la cohérence.</p>
+<h2><span class="n">II.</span>Identity</h2>
+
+<h3><span class="q">Q6</span>Où placer Identity ?</h3>
+<p class="short"><span class="label">En bref</span>Dans un troisième contexte, <code>AppIdentityDbContext</code>, avec sa propre base.</p>
+<p>Chaque contexte a son rôle : le catalogue décrit les films, la location décrit les clients et ce qu'ils empruntent. Les comptes, les mots de passe et les rôles sont un sujet à part. En les séparant, les données sensibles sont isolées, chaque base garde ses propres migrations, et on pourrait changer de système d'authentification sans toucher au reste. En contrepartie, l'inscription écrit dans deux bases (voir Q8).</p>
+<p><b>Pourquoi <code>ApplicationUser.CustomerId</code> n'a pas de clé étrangère :</b> une contrainte <code>FOREIGN KEY</code> ne peut viser qu'une table de la même base. <code>Customer</code> étant dans <code>Rental.db</code>, <code>CustomerId</code> est une simple référence, et c'est l'application qui garde les deux bases cohérentes.</p>
+<div class="keep"><p class="caption">Tables créées par la migration et colonne City</p>
 <pre>Tables AspNet* de Identity.db : AspNetRoleClaims, AspNetRoles, AspNetUserClaims, AspNetUserLogins,
                                 AspNetUserRoles, AspNetUserTokens, AspNetUsers
 
@@ -71,72 +166,104 @@ pragma table_info(AspNetUsers), extrait        AspNetUsers après la partie III
 Id          TEXT                               admin@movierental.example   Tunis     (null)
 City        TEXT     NOT NULL                  leila@example.com           Sfax      3
 CustomerId  INTEGER  NULL                      karim@example.com           Bizerte   4
-Email       TEXT</pre>
+Email       TEXT</pre></div>
 
-<h3>Q7. Inverser UseAuthentication et UseAuthorization</h3>
-<p>La connexion réussit (302) et le nom de l'utilisateur s'affiche même dans la barre de navigation. Pourtant <code>/Rental/MesLocations</code> redirige toujours vers la page de connexion, et se reconnecter ramène au même point : c'est une <b>boucle</b>. L'autorisation s'exécute avant que le cookie ait été lu, donc pour elle l'utilisateur est toujours anonyme. L'authentification passe ensuite, trop tard pour la décision mais à temps pour l'affichage de la vue.</p>
+<h3><span class="q">Q7</span>Et si on inverse UseAuthentication et UseAuthorization ?</h3>
+<p class="short"><span class="label">En bref</span>On arrive à se connecter, mais les pages protégées nous renvoient sans arrêt vers la page de connexion.</p>
+<p>J'ai testé : la connexion réussit (302) et l'e-mail de l'utilisateur s'affiche même dans la barre de navigation. Pourtant, <code>/Rental/MesLocations</code> redirige toujours vers la page de connexion ; je me reconnecte et je reviens au même endroit. C'est une <b>boucle</b>.</p>
+<p>L'explication : l'autorisation passe avant que le cookie soit lu, donc pour elle l'utilisateur est toujours anonyme. L'authentification passe juste après : trop tard pour la décision d'accès, mais assez tôt pour que la vue affiche l'utilisateur.</p>
 
-<h3>Q8. Deux écritures dans deux bases</h3>
-<p>Aucune transaction ne couvre les deux bases. Si la seconde échoue, il reste un compte sans client.</p>
-<ul><li><b>Compensation :</b> supprimer l'utilisateur si la création du client échoue. Simple, mais la suppression peut échouer elle aussi (arrêt du serveur entre les deux), et une panne de la location empêche toute inscription.</li>
-<li><b>Création paresseuse :</b> accepter un compte sans client et créer celui-ci à la première location.</li></ul>
-<p><b>Choix :</b> la création paresseuse, avec une tentative dès l'inscription. <code>UserService.EnsureCustomerAsync</code> est appelée aux deux moments et peut être répétée sans risque : elle cherche d'abord le client par <code>Customer.UserId</code>, qui porte un index unique, et ne le crée que s'il manque. Même un arrêt entre la création du client et l'enregistrement de <code>CustomerId</code> est rattrapé à l'appel suivant.</p>
-<p><b>Test :</b> avec la base de location inaccessible, l'inscription de Karim réussit et son <code>CustomerId</code> reste null. Une fois la base revenue, sa première location crée le client n°4 et aboutit.</p>
+<h3><span class="q">Q8</span>Que faire si l'une des deux écritures échoue à l'inscription ?</h3>
+<p class="short"><span class="label">En bref</span>Il reste un compte sans client. J'ai choisi de créer le client plus tard s'il manque (création paresseuse).</p>
+<p>Aucune transaction ne couvre les deux bases. Si la création du client échoue après celle du compte, on se retrouve avec un compte sans client. Il y a deux stratégies :</p>
+<ul>
+<li><b>Compensation :</b> si le client n'a pas pu être créé, on supprime le compte. C'est simple, mais la suppression peut échouer elle aussi, par exemple si le serveur s'arrête entre les deux. Et tant que la base des locations est en panne, plus personne ne peut s'inscrire.</li>
+<li><b>Création paresseuse :</b> on accepte un compte sans client, et on crée le client à la première location.</li>
+</ul>
+<p><b>Mon choix :</b> la création paresseuse, en essayant quand même de créer le client dès l'inscription. La méthode <code>UserService.EnsureCustomerAsync</code> est appelée à ces deux moments, et on peut l'appeler plusieurs fois sans risque : elle cherche d'abord le client par <code>Customer.UserId</code>, qui a un index unique, et ne le crée que s'il n'existe pas. Même si le serveur s'arrête entre la création du client et l'enregistrement de <code>CustomerId</code>, l'appel suivant répare le lien.</p>
+<p><b>Test :</b> j'ai rendu la base des locations inaccessible. L'inscription de Karim a réussi, avec un <code>CustomerId</code> vide (null). Une fois la base revenue, sa première location a créé le client n°4 et s'est bien passée.</p>
 
-<h3>Rôles et mot de passe administrateur</h3>
-<p><code>IdentitySeeder</code> crée au démarrage les rôles et l'administrateur s'ils sont absents. <code>appsettings.json</code> contient seulement l'e-mail et la ville. Le mot de passe est dans les User Secrets, stockés hors du dépôt :</p>
+<h3><span class="q alt">II.3</span>Rôles et compte administrateur</h3>
+<p>Au démarrage, <code>IdentitySeeder</code> crée les rôles Admin et Customer, ainsi que le compte administrateur, s'ils n'existent pas. <code>appsettings.json</code> contient seulement l'e-mail et la ville de l'administrateur. Le mot de passe est dans les User Secrets, qui sont stockés en dehors du dépôt :</p>
 <pre>dotnet user-secrets set "AdminUser:Password" "…"        # ou variable d'environnement AdminUser__Password
 var password = configuration["AdminUser:Password"];     // lecture dans IdentitySeeder</pre>
 
-<h3>Q9. Non connecté ou sans le bon rôle</h3>
-<table><tr><th>GET /Genre/Create</th><th>Réponse observée</th><th>Même appel en AJAX*</th></tr>
-<tr><td>Anonyme</td><td>302 → <code>/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate</code></td><td>401</td></tr>
-<tr><td>Client connecté</td><td>302 → <code>/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate</code></td><td>403</td></tr>
-<tr><td>Administrateur</td><td>200</td><td></td></tr></table>
-<p>* En-tête <code>X-Requested-With: XMLHttpRequest</code>. Le premier cas est un <i>challenge</i> (401, « qui êtes-vous ? »), le second un <i>forbid</i> (403, « vous n'avez pas le droit »). L'authentification par cookie transforme ces codes en redirections pour un navigateur.</p>
-<p><b>Règles testées avec les trois profils :</b></p>
-<table><tr><th>Ressource</th><th>Anonyme</th><th>Client</th><th>Admin</th></tr>
-<tr><td>Liste et détails des films</td><td>200</td><td>200</td><td>200</td></tr>
-<tr><td>Create, Edit, Delete de Movie ; Create, Edit de Genre</td><td>302 Login</td><td>302 AccessDenied</td><td>200</td></tr>
-<tr><td>Mes locations</td><td>302 Login</td><td>200</td><td>200</td></tr>
-<tr><td>Liste des utilisateurs</td><td>302 Login</td><td>302 AccessDenied</td><td>200</td></tr>
-<tr><td>Liste des clients (ajout de ma part : elle contient des e-mails)</td><td>302 Login</td><td>302 AccessDenied</td><td>200</td></tr></table>
+<h3><span class="q">Q9</span>Non connecté ou connecté sans le bon rôle : quelle différence ?</h3>
+<p class="short"><span class="label">En bref</span>Non connecté, on est envoyé vers la page de connexion (401). Connecté sans le rôle, on est envoyé vers « Accès refusé » (403).</p>
+<table><colgroup><col style="width:17%"><col><col style="width:15%"></colgroup><thead><tr><th>GET /Genre/Create</th><th>Réponse observée</th><th>Même appel en AJAX*</th></tr></thead>
+<tbody>
+<tr><td>Anonyme</td><td><span class="st s3">302</span> → <code>/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate</code></td><td><span class="st s4">401</span></td></tr>
+<tr><td>Client connecté</td><td><span class="st s3">302</span> → <code>/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate</code></td><td><span class="st s4">403</span></td></tr>
+<tr><td>Administrateur</td><td><span class="st s2">200</span></td><td></td></tr>
+</tbody></table>
+<p class="note">* Avec l'en-tête <code>X-Requested-With: XMLHttpRequest</code>.</p>
+<p>Dans le premier cas, l'application ne sait pas qui on est : c'est un <i>challenge</i> (401, « qui êtes-vous ? »). Dans le second, elle sait qui on est, mais on n'a pas le droit : c'est un <i>forbid</i> (403). Pour un navigateur, l'authentification par cookie transforme ces deux codes en redirections.</p>
+<p><b>Les règles de la partie II.4, testées avec les trois profils :</b></p>
+<table><thead><tr><th>Ressource</th><th>Anonyme</th><th>Client</th><th>Admin</th></tr></thead>
+<tbody>
+<tr><td>Liste et détails des films</td><td><span class="st s2">200</span></td><td><span class="st s2">200</span></td><td><span class="st s2">200</span></td></tr>
+<tr><td>Create, Edit, Delete de Movie ; Create, Edit de Genre</td><td><span class="st s3">302</span> Login</td><td><span class="st s3">302</span> AccessDenied</td><td><span class="st s2">200</span></td></tr>
+<tr><td>Mes locations</td><td><span class="st s3">302</span> Login</td><td><span class="st s2">200</span></td><td><span class="st s2">200</span></td></tr>
+<tr><td>Liste des utilisateurs</td><td><span class="st s3">302</span> Login</td><td><span class="st s3">302</span> AccessDenied</td><td><span class="st s2">200</span></td></tr>
+<tr><td>Liste des clients (ajoutée par moi, car elle contient des e-mails)</td><td><span class="st s3">302</span> Login</td><td><span class="st s3">302</span> AccessDenied</td><td><span class="st s2">200</span></td></tr>
+</tbody></table>
 
-<h3>Q10. Concurrence : deux clients louent le même film</h3>
-<table><tr><th></th><th>Leila</th><th>Karim</th></tr><tr><td>t1</td><td>lit Interstellar : disponible</td><td></td></tr><tr><td>t2</td><td></td><td>lit Interstellar : disponible</td></tr><tr><td>t3</td><td>IsAvailable = false, crée sa location</td><td></td></tr><tr><td>t4</td><td></td><td>IsAvailable = false, crée sa location</td></tr></table>
-<p>Pour reproduire ce cas à coup sûr, j'ai ajouté une attente de 1,5 s entre la lecture et l'écriture. <b>Sans protection</b>, deux lignes sont créées dans <code>Rentals</code> pour le même film.</p>
-<p><b>Protection :</b> <code>[ConcurrencyCheck]</code> sur <code>Movie.RowVersion</code>. La valeur lue passe dans le <code>WHERE</code>, et <code>CatalogDbContext</code> la renouvelle à chaque écriture :</p>
+<h3><span class="q">Q10</span>Deux clients louent le même film au même moment</h3>
+<p class="short"><span class="label">En bref</span>Les deux lisent « disponible » avant que l'un d'eux écrive. Avec <code>[ConcurrencyCheck]</code>, le second reçoit un message clair au lieu d'une deuxième location.</p>
+<table><thead><tr><th></th><th>Leila</th><th>Karim</th></tr></thead>
+<tbody>
+<tr><td class="time">t1</td><td>lit Interstellar : disponible</td><td></td></tr>
+<tr><td class="time">t2</td><td></td><td>lit Interstellar : disponible</td></tr>
+<tr><td class="time">t3</td><td><code>IsAvailable = false</code>, crée sa location</td><td></td></tr>
+<tr><td class="time">t4</td><td></td><td><code>IsAvailable = false</code>, crée sa location</td></tr>
+</tbody></table>
+<p>Pour que ce cas arrive à coup sûr, j'ai ajouté une pause de 1,5 s entre la lecture et l'écriture. <b>Sans protection</b>, deux locations du même film sont créées dans la table <code>Rentals</code>.</p>
+<p><b>La protection :</b> <code>[ConcurrencyCheck]</code> sur <code>Movie.RowVersion</code>. EF Core ajoute la valeur lue dans le <code>WHERE</code> de l'<code>UPDATE</code>, et <code>CatalogDbContext</code> change cette valeur à chaque écriture :</p>
 <pre>UPDATE "Movies" SET "IsAvailable" = @p0, "RowVersion" = @p1
 WHERE "Id" = @p2 <mark>AND "RowVersion" IS NULL</mark>      -- version lue ; null pour un film jamais modifié</pre>
-<p>Le second <code>UPDATE</code> ne trouve plus la ligne et EF Core lève <code>DbUpdateConcurrencyException</code>. Le service l'intercepte, ne crée pas de location et renvoie « Ce film vient d'être loué ou modifié par quelqu'un d'autre ». Il ne faut pas réessayer automatiquement : le film n'est plus libre. Trois essais avec protection ont donné chaque fois une seule location.</p>
-<p>Le film est réservé <b>avant</b> de créer la location, car c'est cette étape qui départage les clients. Si la création échoue ensuite, le film est remis disponible (compensation, testée avec une panne simulée). Un arrêt du serveur entre les deux écritures laisserait cependant le film indisponible sans location ; l'administrateur peut alors le remettre disponible dans Edit.</p>
+<p>Le second <code>UPDATE</code> ne trouve plus de ligne qui correspond, et EF Core lève <code>DbUpdateConcurrencyException</code>. Le service attrape l'exception, ne crée pas de location et affiche « Ce film vient d'être loué ou modifié par quelqu'un d'autre. » Il ne faut pas réessayer automatiquement, puisque le film n'est plus libre. Avec la protection, j'ai fait trois essais et j'ai obtenu à chaque fois une seule location.</p>
+<p>Le film est réservé <b>avant</b> la création de la location, parce que c'est cette étape qui départage les deux clients. Si la création de la location échoue ensuite, le film redevient disponible (compensation, testée en simulant une panne). Il reste un cas : si le serveur s'arrête entre les deux écritures, le film reste indisponible sans location. L'administrateur peut alors le remettre disponible depuis Edit.</p>
 
-<h3>Q11. Lire la location d'un autre client</h3>
-<p>Dans ma première version, <code>/Rental/Details/{id}</code> cherchait la location par son seul identifiant. Connecté comme Karim, <code>/Rental/Details/1</code> répondait 200 avec la location de Leila Gharbi (film, nom, date). <code>[Authorize]</code> vérifie qu'on est connecté, pas que la donnée nous appartient.</p>
-<p><b>Correction</b> dans le service, qui filtre aussi sur le propriétaire :</p>
+<h3><span class="q">Q11</span>Un client peut-il lire la location d'un autre ?</h3>
+<p class="short"><span class="label">En bref</span>Oui, dans ma première version. C'est une faille IDOR, que j'ai corrigée en vérifiant dans le service que la location appartient à l'utilisateur connecté.</p>
+<p>Au début, <code>/Rental/Details/{id}</code> cherchait la location seulement par son numéro. Connecté avec le compte de Karim, j'ai ouvert <code>/Rental/Details/1</code> : la page s'affichait (200) avec la location de Leila Gharbi (film, nom, date). <code>[Authorize]</code> vérifie seulement qu'on est connecté, pas que la donnée nous appartient.</p>
+<p><b>La correction</b> est dans le service, qui filtre aussi sur le propriétaire :</p>
 <pre>.FirstOrDefaultAsync(rental =&gt; rental.Id == id &amp;&amp; rental.Customer!.UserId == userId);</pre>
-<p>Karim reçoit maintenant 404, comme pour une location inexistante : la réponse ne révèle pas quels numéros existent. C'est une faille <b>IDOR</b> (<i>Insecure Direct Object Reference</i>, CWE-639), de la famille <i>Broken Access Control</i> de l'OWASP. Les deux versions sont visibles dans l'historique Git.</p>
+<p>Maintenant, Karim reçoit une 404, exactement comme pour une location qui n'existe pas : la réponse ne révèle pas quels numéros existent. Ce type de faille s'appelle <b>IDOR</b> (<i>Insecure Direct Object Reference</i>, CWE-639) et fait partie de la catégorie <i>Broken Access Control</i> de l'OWASP. Les deux versions sont visibles dans l'historique Git.</p>
 
-<h2>III. Scénario déroulé</h2>
-<figure><figcaption><b>1.</b> L'anonyme voit le catalogue, sans lien « Mes locations ».</figcaption><img src="captures/1-anonyme-catalogue.png"></figure>
-<figure><figcaption><b>2.</b> <code>/Rental/MesLocations</code> en anonyme : redirection vers <code>/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations</code>.</figcaption><img src="captures/2-anonyme-redirection.png"></figure>
-<figure><figcaption><b>3.</b> Inscription avec ville. Trace en base : utilisateur <code>leila@example.com | Sfax | CustomerId = 3</code>, client <code>3 | Leila Gharbi</code>.</figcaption><img src="captures/3-inscription.png"></figure>
-<figure><figcaption><b>4.</b> Le client loue Inception : la location est créée et le film devient indisponible.</figcaption><img src="captures/4a-location-creee.png"><img src="captures/4b-film-indisponible.png"></figure>
-<figure><figcaption><b>5.</b> Même client, même film, depuis un onglet resté ouvert (le bouton a disparu des autres) : refus avec message métier.</figcaption><img src="captures/5-refus-metier.png"></figure>
-<figure><figcaption><b>6.</b> Le client tente <code>/Genre/Create</code> : accès refusé.</figcaption><img src="captures/6-acces-refuse.png"></figure>
-<figure><figcaption><b>7.</b> L'administrateur crée le genre « Comédie ».</figcaption><img src="captures/7-admin-genre-cree.png"></figure>
-<figure><figcaption><b>8.</b> L'administrateur consulte la liste des utilisateurs.</figcaption><img src="captures/8-admin-utilisateurs.png"></figure>
-<figure><figcaption><b>Complément.</b> Requêtes LINQ n° 2, 5, 9, 10, 11 et 12, réunies sur la page <code>/Linq</code>.</figcaption><img src="captures/linq.png"></figure>
+<h2><span class="n">III.</span>Le scénario, étape par étape</h2>
+<figure><figcaption><span class="step">1</span>Un visiteur anonyme voit le catalogue, sans lien « Mes locations ».</figcaption><div class="shot"><img src="captures/1-anonyme-catalogue.png" alt="Catalogue vu par un anonyme"></div></figure>
+<figure><figcaption><span class="step">2</span>En anonyme, <code>/Rental/MesLocations</code> redirige vers <code>/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations</code>.</figcaption><div class="shot"><img src="captures/2-anonyme-redirection.png" alt="Redirection vers la connexion"></div></figure>
+<figure><figcaption><span class="step">3</span>Inscription avec la ville. En base : l'utilisateur <code>leila@example.com | Sfax | CustomerId = 3</code> et le client <code>3 | Leila Gharbi</code>.</figcaption><div class="shot"><img src="captures/3-inscription.png" alt="Inscription"></div></figure>
+<figure><figcaption><span class="step">4</span>Leila loue Inception : la location est créée et le film n'est plus disponible.</figcaption><div class="shot"><img src="captures/4a-location-creee.png" alt="Location créée"></div><div class="shot"><img src="captures/4b-film-indisponible.png" alt="Film indisponible"></div></figure>
+<figure><figcaption><span class="step">5</span>Leila essaie de relouer le même film depuis un onglet resté ouvert (le bouton a disparu des autres pages) : la location est refusée avec un message clair.</figcaption><div class="shot"><img src="captures/5-refus-metier.png" alt="Refus avec message métier"></div></figure>
+<figure><figcaption><span class="step">6</span>Leila essaie d'ouvrir <code>/Genre/Create</code> : accès refusé.</figcaption><div class="shot"><img src="captures/6-acces-refuse.png" alt="Accès refusé"></div></figure>
+<figure><figcaption><span class="step">7</span>L'administrateur crée le genre « Comédie ».</figcaption><div class="shot"><img src="captures/7-admin-genre-cree.png" alt="Genre créé par l'administrateur"></div></figure>
+<figure><figcaption><span class="step">8</span>L'administrateur ouvre la liste des utilisateurs, avec leurs e-mails et leurs villes.</figcaption><div class="shot"><img src="captures/8-admin-utilisateurs.png" alt="Liste des utilisateurs"></div></figure>
+<figure><figcaption><span class="step plus">+</span>En plus : les requêtes LINQ n° 2, 5, 9, 10, 11 et 12, regroupées sur la page <code>/Linq</code>.</figcaption><div class="shot"><img src="captures/linq.png" alt="Page des requêtes LINQ"></div></figure>
 
-<h2>Ce qui n'a pas marché et comment je l'ai résolu</h2>
-<ul>
-<li><b>Repository générique et deux contextes.</b> L'enregistrement du sujet ne fonctionne pas tel quel ; résolu par un repository de base par contexte (Q1).</li>
-<li><b>RowVersion sous SQLite.</b> <code>[Timestamp]</code> n'est rempli automatiquement que par SQL Server. J'utilise <code>[ConcurrencyCheck]</code> et <code>CatalogDbContext</code> renouvelle la valeur dans <code>SaveChanges</code>.</li>
-<li><b>Un test de concurrence trompeur.</b> Le premier essai avec protection refusait les deux clients. Les journaux <code>-wal</code> de SQLite de l'essai précédent étaient restés à côté des bases recopiées : le film était déjà loué au départ. J'ai recommencé avec des bases propres.</li>
-<li><b>Client choisi dans le formulaire.</b> L'action <code>Rent</code> du TP3 recevait <code>customerId</code> du navigateur : on pouvait louer au nom d'un autre. Elle est remplacée par <code>Rental/Louer</code>, qui utilise l'utilisateur connecté.</li>
-<li><b>Erreur 500 après connexion</b> avec un <code>returnUrl</code> vers un autre site. <code>LocalRedirect</code> bloquait bien la redirection, mais par une exception ; l'adresse est maintenant vérifiée avec <code>Url.IsLocalUrl</code>.</li>
-<li><b>Paquet vulnérable.</b> NuGet signalait une faille dans Identity 10.0.13 ; Identity et EF Core sont passés en 10.0.16.</li>
-<li><b>Scaffolding des pages Identity.</b> Le disque était plein, j'ai d'abord écrit Register, Login et Logout à la main, aux emplacements que l'outil utilise. J'ai ensuite lancé le scaffolder sur une copie pour comparer : la structure est la même, mais ma page Login ne gérait pas un compte avec double authentification. J'ai ajouté ce cas et gardé ma version, plus courte.</li>
-<li><b>Non résolu : casse des lettres accentuées.</b> La fonction <code>lower()</code> de SQLite ne traite que l'ASCII : chercher « é » ne trouve pas « É ».</li>
+<h2><span class="n">IV.</span>Ce qui n'a pas marché et comment je l'ai résolu</h2>
+<ul class="fails">
+<li><b>Le repository générique avec deux contextes.</b> L'enregistrement donné dans le sujet ne marche pas tel quel. Je l'ai remplacé par un repository de base par contexte (voir Q1).</li>
+<li><b>RowVersion avec SQLite.</b> <code>[Timestamp]</code> n'est rempli automatiquement que par SQL Server. J'ai donc utilisé <code>[ConcurrencyCheck]</code>, et c'est <code>CatalogDbContext</code> qui change la valeur dans <code>SaveChanges</code>.</li>
+<li><b>Un test de concurrence trompeur.</b> Au premier essai avec la protection, les deux clients étaient refusés. En fait, les fichiers <code>-wal</code> de SQLite de l'essai précédent étaient restés à côté des bases que j'avais recopiées : le film était déjà loué au départ. J'ai recommencé avec des bases propres.</li>
+<li><b>Le client choisi dans le formulaire.</b> L'action <code>Rent</code> du TP3 recevait <code>customerId</code> depuis le navigateur, donc on pouvait louer au nom de quelqu'un d'autre. Je l'ai remplacée par <code>Rental/Louer</code>, qui utilise l'utilisateur connecté.</li>
+<li><b>Une erreur 500 après la connexion</b>, quand <code>returnUrl</code> pointait vers un autre site. <code>LocalRedirect</code> bloquait bien la redirection, mais en levant une exception. Maintenant, je vérifie l'adresse avec <code>Url.IsLocalUrl</code> avant de rediriger.</li>
+<li><b>Un paquet vulnérable.</b> NuGet signalait une faille dans Identity 10.0.13. J'ai passé Identity et EF Core en 10.0.16.</li>
+<li><b>Le scaffolding des pages Identity.</b> Mon disque était plein, alors j'ai d'abord écrit Register, Login et Logout à la main, aux emplacements que l'outil utilise. J'ai ensuite lancé le scaffolder sur une copie pour comparer : la structure était la même, mais ma page Login ne gérait pas les comptes avec double authentification. J'ai ajouté ce cas et gardé ma version, plus courte.</li>
+<li class="open"><b>Pas résolu : les majuscules accentuées.</b> La fonction <code>lower()</code> de SQLite ne traite que les lettres ASCII : une recherche avec « é » ne trouve pas « É ».</li>
 </ul>
+
+<script>
+// Typographie française : espace fine insécable avant : ; ? ! » et après «, apostrophe courbe, sauf dans le code.
+(function espacer(noeud) {
+  for (const enfant of noeud.childNodes) {
+    if (enfant.nodeType === Node.TEXT_NODE) {
+      enfant.nodeValue = enfant.nodeValue.replace(/ ([:;?!»])/g, "\u202F$1").replace(/« /g, "«\u202F").replace(/'/g, "\u2019");
+    } else if (enfant.nodeType === Node.ELEMENT_NODE && !/^(PRE|CODE|SCRIPT|STYLE)$/.test(enfant.tagName)) {
+      espacer(enfant);
+    }
+  }
+})(document.body);
+</script>
 </body></html>
